@@ -9,12 +9,18 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.example.erpmobile.activity.MainActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.erpmobile.R
+import com.example.erpmobile.adapter.OrganizationAdapter
+import com.example.erpmobile.data.model.LoginResponse
+import com.example.erpmobile.data.model.Organization
+import com.example.erpmobile.utils.SharedPrefHelper
 import com.example.erpmobile.viewmodel.LoginViewModel
 import com.google.android.material.textfield.TextInputEditText
 
@@ -26,7 +32,6 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var mainLayout: ConstraintLayout
 
-    // ViewModel
     private val loginViewModel: LoginViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +51,6 @@ class LoginActivity : AppCompatActivity() {
             insets
         }
 
-        // Check saved login
         val sharedPref = getSharedPreferences("ERP_APP", Context.MODE_PRIVATE)
         val savedUser = sharedPref.getString("username", null)
         if (savedUser != null) {
@@ -54,7 +58,6 @@ class LoginActivity : AppCompatActivity() {
             finish()
         }
 
-        // Button click
         buttonLogin.setOnClickListener {
             val email = editTextEmail.text.toString().trim()
             val password = editTextPassword.text.toString().trim()
@@ -74,7 +77,6 @@ class LoginActivity : AppCompatActivity() {
             performLogin(email, password)
         }
 
-        // Observe login results
         observeViewModel()
     }
 
@@ -91,23 +93,21 @@ class LoginActivity : AppCompatActivity() {
 
             result.onSuccess { loginResponse ->
                 if (loginResponse.success) {
-                    Toast.makeText(
-                        this,
-                        "Login Successful: ${loginResponse.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    val sharedPref = getSharedPreferences("ERP_APP", Context.MODE_PRIVATE)
-                    with(sharedPref.edit()) {
-                        putString("username", loginResponse.user?.username)
-                        putInt("user_id", loginResponse.user?.id ?: -1)
-                        putString("org_name", loginResponse.organization?.organizationName)
-                        putString("schema", loginResponse.organization?.schemaname)
-                        apply()
+                    when {
+                        loginResponse.organization != null -> {
+                            handleLoginSuccess(loginResponse)
+                        }
+                        !loginResponse.organizations.isNullOrEmpty() -> {
+                            showOrgSelectionDialog(
+                                email = editTextEmail.text.toString(),
+                                password = editTextPassword.text.toString(),
+                                orgs = loginResponse.organizations
+                            )
+                        }
+                        else -> {
+                            Toast.makeText(this, "No organization found!", Toast.LENGTH_LONG).show()
+                        }
                     }
-
-                    startActivity(Intent(this, MainActivity::class.java))
-                    finish()
                 } else {
                     Toast.makeText(
                         this,
@@ -126,4 +126,52 @@ class LoginActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun handleLoginSuccess(loginResponse: LoginResponse) {
+        SharedPrefHelper.saveUser(
+            context = this,
+            username = loginResponse.user?.username,
+            userId = loginResponse.user?.id ?: -1,
+            orgName = loginResponse.organization?.organizationName,
+            schema = loginResponse.organization?.schemaname
+        )
+        
+        
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            com.example.erpmobile.data.network.RetrofitClient.getAuthToken()?.let { token ->
+                SharedPrefHelper.saveToken(this, token)
+                android.util.Log.d("LoginActivity", "Saved token to SharedPreferences as backup")
+            }
+        }, 500) 
+        
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    private fun showOrgSelectionDialog(email: String, password: String, orgs: List<Organization>) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_org_selection, null)
+        val recyclerView = dialogView.findViewById<RecyclerView>(R.id.recyclerViewOrgs)
+        recyclerView.layoutManager = LinearLayoutManager(this)
+
+        lateinit var alertDialog: AlertDialog
+
+        val adapter = OrganizationAdapter(orgs) { selectedOrg ->
+            loginViewModel.loginSelectedOrg(email, password, selectedOrg.organizationId, selectedOrg.schemaname)
+            alertDialog.dismiss()
+        }
+        recyclerView.adapter = adapter
+
+        alertDialog = AlertDialog.Builder(this)
+            .setTitle("Select Organization")
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
+
+        alertDialog.show()
+    }
+
+
+
+
+
 }

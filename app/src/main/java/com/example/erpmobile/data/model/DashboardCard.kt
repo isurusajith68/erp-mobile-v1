@@ -1,4 +1,6 @@
 package com.example.erpmobile.data.model
 
-class DashboardCard {
-}
+data class DashboardCard(
+    val title: String,
+    val value: String
+)

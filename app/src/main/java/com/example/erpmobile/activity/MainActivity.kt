@@ -1,54 +1,232 @@
 package com.example.erpmobile.activity
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.erpmobile.ui.theme.ErpMobileTheme
+import android.util.Log
+import android.widget.Button
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.erpmobile.adapter.DashboardAdapter
+import com.example.erpmobile.data.model.DashboardCard
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.erpmobile.R
+import com.example.erpmobile.data.model.Property
+import com.example.erpmobile.data.model.PropertyChangeResponse
+import com.example.erpmobile.data.model.VerifyTokenResponse
+import com.example.erpmobile.data.network.RetrofitClient
+import com.example.erpmobile.utils.SharedPrefHelper
+import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var tvWelcome: TextView
+    private lateinit var buttonLogout: Button
+    private lateinit var propertySpinner: Spinner
+    private lateinit var recyclerDashboard: RecyclerView
+    private lateinit var adapter: DashboardAdapter
+    private var properties: List<Property> = emptyList()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
 
-        // Read saved user/org from SharedPreferences
-        val sharedPref = getSharedPreferences("ERP_APP", MODE_PRIVATE)
-        val username = sharedPref.getString("username", "Guest")
-        val orgName = sharedPref.getString("org_name", "Unknown Org")
+        try {
+            initializeViews()
+            verifyTokenAndLoadData()
+            setupLogoutButton()
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Error in onCreate", e)
+            redirectToLogin()
+        }
+    }
 
-        setContent {
-            ErpMobileTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = username ?: "Guest",
-                        org = orgName ?: "Unknown Org",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+    private fun initializeViews() {
+        tvWelcome = findViewById(R.id.tvWelcome)
+        buttonLogout = findViewById(R.id.buttonLogout)
+        propertySpinner = findViewById(R.id.spinnerDashboardType)
+        recyclerDashboard = findViewById(R.id.recyclerDashboard)
+        setupRecyclerView()
+    }
+
+    private fun setupLogoutButton() {
+        buttonLogout.setOnClickListener {
+            SharedPrefHelper.clear(this)
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+        }
+    }
+
+    private fun setupRecyclerView() {
+        recyclerDashboard.layoutManager = LinearLayoutManager(this)
+        adapter = DashboardAdapter(emptyList()) { card ->
+            onCardClicked(card)
+        }
+        recyclerDashboard.adapter = adapter
+        setupDashboard()
+    }
+
+    private fun onCardClicked(card: DashboardCard) {
+        when (card.title) {
+            "Inventory" -> startActivity(Intent(this, InventoryActivity::class.java))
+            "Finance" -> startActivity(Intent(this, FinanceActivity::class.java))
+            "POS" -> startActivity(Intent(this, POSActivity::class.java))
+            else -> Toast.makeText(this, "Navigation for ${card.title} coming soon!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setupDashboard() {
+        val dashboardCards = listOf(
+            DashboardCard("Inventory", "Manage stock and products"),
+            DashboardCard("Finance", "Financial reports and analytics"),
+            DashboardCard("POS", "Point of sale system")
+        )
+        adapter.updateCards(dashboardCards)
+    }
+
+    private fun verifyTokenAndLoadData() {
+        val backupToken = SharedPrefHelper.getToken(this)
+        if (!backupToken.isNullOrEmpty()) {
+            RetrofitClient.setAuthToken(backupToken)
+        }
+
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.apiService.verifyToken()
+
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val verifyResponse = response.body()!!
+
+                    handleTokenVerificationSuccess(verifyResponse)
+                    loadProperties()
+                } else {
+                    redirectToLogin()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    when {
+                        e is java.net.SocketException || e.message?.contains("Connection reset") == true -> {
+                            Toast.makeText(this@MainActivity, "Cannot connect to server. Please check if the server is running.", Toast.LENGTH_LONG).show()
+                        }
+                        e.message?.contains("timeout") == true -> {
+                            Toast.makeText(this@MainActivity, "Connection timeout. Please try again.", Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {
+                            Toast.makeText(this@MainActivity, "Network error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                redirectToLogin()
+            }
+        }
+    }
+
+    private fun handleTokenVerificationSuccess(verifyResponse: VerifyTokenResponse) {
+        runOnUiThread {
+            val welcomeText = "Welcome ${verifyResponse.user.username} from ${verifyResponse.organization_name}!"
+            tvWelcome.text = welcomeText
+        }
+    }
+
+    private fun loadProperties() {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.apiService.getProperties()
+                Log.d("MainActivity", "Properties response: ${response.code()}")
+
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val propertiesResponse = response.body()!!
+                    Log.d("MainActivity", "Properties loaded successfully: ${propertiesResponse.data}")
+
+                    handlePropertiesSuccess(propertiesResponse.data)
+                } else {
+                    handlePropertiesError("API returned error response")
+                }
+            } catch (e: Exception) {
+                val errorMessage = when {
+                    e is java.net.SocketException || e.message?.contains("Connection reset") == true ->
+                        "Cannot connect to server for properties"
+                    e.message?.contains("timeout") == true ->
+                        "Properties loading timeout"
+                    else ->
+                        "Network error: ${e.message}"
+                }
+                handlePropertiesError(errorMessage)
+            }
+        }
+    }
+
+    private fun handlePropertiesSuccess(loadedProperties: List<Property>) {
+        properties = loadedProperties
+        runOnUiThread {
+            Log.d("MainActivity", "Setting up properties with ${properties.size} items")
+            val propertyNames = properties.map { it.name }
+            val spinnerAdapter = android.widget.ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_item,
+                propertyNames
+            )
+            spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            propertySpinner.adapter = spinnerAdapter
+
+            propertySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>, view: android.view.View?, position: Int, id: Long) {
+                    val selectedProperty = properties[position]
+                    Toast.makeText(this@MainActivity, "Selected: ${selectedProperty.name}", Toast.LENGTH_SHORT).show()
+                    changeProperty(selectedProperty.id)
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>) {}
+            }
+        }
+    }
+
+    private fun handlePropertiesError(errorMessage: String) {
+        runOnUiThread {
+            Log.w("MainActivity", "Properties error: $errorMessage")
+            Toast.makeText(this@MainActivity, "Could not load properties: $errorMessage", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun changeProperty(id: Int) {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.apiService.changeProperty(id)
+                Log.d("MainActivity", "Change property response: ${response.code()}")
+
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val changeResponse = response.body()!!
+                    Log.d("MainActivity", "Property changed successfully")
+
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Property changed successfully!", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Failed to change property", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    val errorMessage = when {
+                        e is java.net.SocketException || e.message?.contains("Connection reset") == true ->
+                            "Cannot connect to server"
+                        e.message?.contains("timeout") == true ->
+                            "Request timeout"
+                        else ->
+                            "Network error: ${e.message}"
+                    }
+                    Toast.makeText(this@MainActivity, "Error changing property: $errorMessage", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, org: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Welcome $name from $org!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    ErpMobileTheme {
-        Greeting("Isuru", "Isuru Hotel")
+    private fun redirectToLogin() {
+        SharedPrefHelper.clear(this)
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
     }
 }

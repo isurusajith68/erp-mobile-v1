@@ -1,28 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-
     <!-- Primary Colors -->
-    <color name="primary_color">#2196F3</color>
-    <color name="primary_dark">#1976D2</color>
-    <color name="primary_light">#BBDEFB</color>
+    <color name="primary_color">#667eea</color>
+    <color name="primary_dark">#4a5bb8</color>
+    <color name="primary_light">#99a7ff</color>
 
     <!-- Accent Colors -->
-    <color name="accent_color">#FF4081</color>
-
-    <!-- Gray Colors -->
-    <color name="dark_gray">#424242</color>
-    <color name="medium_gray">#757575</color>
-    <color name="light_gray">#BDBDBD</color>
-    <color name="very_light_gray">#F5F5F5</color>
+    <color name="accent_color">#764ba2</color>
+    <color name="accent_light">#E8DEF8</color>
 
     <!-- Background Colors -->
+    <color name="background_primary">#F5F7FA</color>
+    <color name="background_secondary">#FFFFFF</color>
+    <color name="card_background">#FFFFFF</color>
+
+    <!-- Gradient Colors -->
     <color name="gradient_start">#667eea</color>
     <color name="gradient_end">#764ba2</color>
 
-    <!-- Status Colors -->
-    <color name="success_color">#4CAF50</color>
-    <color name="error_color">#F44336</color>
-    <color name="warning_color">#FF9800</color>
+    <!-- Text Colors -->
+    <color name="text_primary">#212121</color>
+    <color name="text_secondary">#757575</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="text_on_error">#FFFFFF</color>
+
+    <!-- Border Colors -->
+    <color name="border_light">#E0E0E0</color>
+    <color name="border_medium">#BDBDBD</color>
+
+    <!-- Icon Colors -->
+    <color name="icon_tint">#667eea</color>
+
+    <!-- Utility Colors -->
+    <color name="white_semi_transparent">#80FFFFFF</color>
+    <color name="black_overlay">#80000000</color>
+
+    <!-- Legacy Colors (for compatibility) -->
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="light_gray">#BDBDBD</color>
+    <color name="dark_gray">#424242</color>
 </resources>
