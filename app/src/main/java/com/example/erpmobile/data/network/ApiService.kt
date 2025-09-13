@@ -6,25 +6,35 @@ import com.example.erpmobile.data.model.PropertyChangeResponse
 import com.example.erpmobile.data.model.PropertiesResponse
 import com.example.erpmobile.data.model.SelectedOrgLoginRequest
 import com.example.erpmobile.data.model.VerifyTokenResponse
-import retrofit2.Response
+import com.google.gson.JsonElement
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.Response
+import retrofit2.Response as RetrofitResponse
 
 interface ApiService {
     @POST("auth/login")
-    suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+    suspend fun login(@Body request: LoginRequest): RetrofitResponse<LoginResponse>
 
     @POST("auth/login-selected-organization")
-    suspend fun loginSelectedOrg(@Body request: SelectedOrgLoginRequest): Response<LoginResponse>
+    suspend fun loginSelectedOrg(@Body request: SelectedOrgLoginRequest): RetrofitResponse<LoginResponse>
 
     @GET("auth/verify-token")
-    suspend fun verifyToken(): Response<VerifyTokenResponse>
+    suspend fun verifyToken(): RetrofitResponse<VerifyTokenResponse>
 
     @GET("auth/properties")
-    suspend fun getProperties(): Response<PropertiesResponse>
+    suspend fun getProperties(): RetrofitResponse<PropertiesResponse>
 
     @GET("auth/change-property/{id}")
-    suspend fun changeProperty(@Path("id") id: Int): Response<PropertyChangeResponse>
+    suspend fun changeProperty(@Path("id") id: Int): RetrofitResponse<PropertyChangeResponse>
+
+    @Multipart
+    @POST("extract/invoice")
+    suspend fun extractMarketingData(@Part image: MultipartBody.Part): RetrofitResponse<JsonElement>
 }

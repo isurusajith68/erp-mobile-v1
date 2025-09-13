@@ -126,7 +126,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleTokenVerificationSuccess(verifyResponse: VerifyTokenResponse) {
         runOnUiThread {
-            val welcomeText = "Welcome ${verifyResponse.user.username} from ${verifyResponse.organization_name}!"
+            val welcomeText = "Welcome ${verifyResponse.organization_name}!"
             tvWelcome.text = welcomeText
         }
     }

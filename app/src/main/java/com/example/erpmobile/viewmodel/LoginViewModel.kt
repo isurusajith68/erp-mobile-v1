@@ -10,7 +10,7 @@ import com.example.erpmobile.data.model.LoginResponse
 import com.example.erpmobile.data.model.SelectedOrgLoginRequest
 import com.example.erpmobile.repository.AuthRepository
 import kotlinx.coroutines.launch
-import retrofit2.Response
+import retrofit2.Response as RetrofitResponse
 
 class LoginViewModel(
     private val repository: AuthRepository = AuthRepository()
@@ -22,7 +22,7 @@ class LoginViewModel(
     fun login(email: String, password: String) {
         viewModelScope.launch {
             try {
-                val response: Response<LoginResponse> =
+                val response: RetrofitResponse<LoginResponse> =
                     repository.login(LoginRequest(email, password))
 
                 if (response.isSuccessful) {

@@ -156,7 +156,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="32dp"
-        android:text="© 2024 ERP Mobile. All rights reserved."
+        android:text="© 2025 Ceyinfo ERP Mobile. All rights reserved."
         android:textColor="@color/light_gray"
         android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
