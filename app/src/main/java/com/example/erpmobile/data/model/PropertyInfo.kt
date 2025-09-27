@@ -3,7 +3,7 @@ package com.example.erpmobile.data.model
 data class PropertyInfoResponse(
     val success: Boolean,
     val data: PropertyInfo?,
-    val tags: List<String> = emptyList()
+    val tags: List<Int> = emptyList()
 )
 
 data class PropertyInfo(
@@ -30,4 +30,20 @@ data class PropertyInfo(
     val deleted: Boolean,
     val logo: String?,
     val createdate: String?
+)
+
+data class TagsResponse(
+    val success: Boolean,
+    val data: List<TagGroup>
+)
+
+data class TagGroup(
+    val taggroup_id: Int,
+    val taggroup_name: String,
+    val tags: List<Tag>
+)
+
+data class Tag(
+    val tag_id: Int,
+    val tag_name: String
 )

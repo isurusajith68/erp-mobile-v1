@@ -8,6 +8,7 @@ import com.example.erpmobile.data.model.SelectedOrgLoginRequest
 import com.example.erpmobile.data.model.Booking
 import com.example.erpmobile.data.model.BookingsResponse
 import com.example.erpmobile.data.model.PropertyInfoResponse
+import com.example.erpmobile.data.model.TagsResponse
 import com.example.erpmobile.data.model.VerifyTokenResponse
 import com.google.gson.JsonElement
 import retrofit2.http.Body
@@ -49,4 +50,7 @@ interface ApiService {
 
     @GET("property/info")
     suspend fun getPropertyInfo(): RetrofitResponse<PropertyInfoResponse>
+
+    @GET("property/gettags")
+    suspend fun getTags(): RetrofitResponse<TagsResponse>
 }

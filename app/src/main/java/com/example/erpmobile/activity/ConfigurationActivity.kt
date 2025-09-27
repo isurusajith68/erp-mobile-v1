@@ -14,6 +14,7 @@ import com.bumptech.glide.Glide
 import com.example.erpmobile.R
 import com.example.erpmobile.data.network.RetrofitClient
 import com.example.erpmobile.data.model.PropertyInfo
+import com.example.erpmobile.data.model.TagsResponse
 import com.example.erpmobile.utils.SharedPrefHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,13 +73,25 @@ class ConfigurationActivity : AppCompatActivity() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val response = RetrofitClient.apiService.getPropertyInfo()
+                // Fetch property info and tags in parallel
+                val propertyResponse = RetrofitClient.apiService.getPropertyInfo()
+                val tagsResponse = RetrofitClient.apiService.getTags()
 
                 withContext(Dispatchers.Main) {
                     progressBar.visibility = View.GONE
 
-                    if (response.isSuccessful && response.body()?.success == true && response.body()?.data != null) {
-                        displayPropertyInfo(response.body()!!.data!!, response.body()!!.tags)
+                    if (propertyResponse.isSuccessful && propertyResponse.body()?.success == true && propertyResponse.body()?.data != null) {
+                        val property = propertyResponse.body()!!.data!!
+                        val tagIds = propertyResponse.body()!!.tags
+
+                        // Map tag IDs to tag names if tags API was successful
+                        val tagNames = if (tagsResponse.isSuccessful && tagsResponse.body()?.success == true) {
+                            mapTagIdsToNames(tagIds, tagsResponse.body()!!.data)
+                        } else {
+                            tagIds.map { "Tag $it" } // Fallback to showing IDs as "Tag X"
+                        }
+
+                        displayPropertyInfo(property, tagNames)
                     } else {
                         showError("Failed to load property information")
                     }
@@ -102,7 +115,7 @@ class ConfigurationActivity : AppCompatActivity() {
         }
     }
 
-    private fun displayPropertyInfo(property: PropertyInfo, tags: List<String>) {
+        private fun displayPropertyInfo(property: PropertyInfo, tags: List<String>) {
         tvPropertyName.text = property.name ?: "N/A"
         tvEmail.text = property.email ?: "N/A"
         tvAddress1.text = property.address1 ?: "N/A"
@@ -133,6 +146,22 @@ class ConfigurationActivity : AppCompatActivity() {
             tvTags.text = tags.joinToString(", ")
         } else {
             tvTags.text = "No tags available"
+        }
+    }
+
+    private fun mapTagIdsToNames(tagIds: List<Int>, tagGroups: List<com.example.erpmobile.data.model.TagGroup>): List<String> {
+        val tagMap = mutableMapOf<Int, String>()
+
+        // Create a map of tag_id to tag_name from all tag groups
+        tagGroups.forEach { group ->
+            group.tags.forEach { tag ->
+                tagMap[tag.tag_id] = tag.tag_name
+            }
+        }
+
+        // Map the tag IDs to tag names, fallback to "Tag X" if not found
+        return tagIds.map { tagId ->
+            tagMap[tagId] ?: "Tag $tagId"
         }
     }
 
