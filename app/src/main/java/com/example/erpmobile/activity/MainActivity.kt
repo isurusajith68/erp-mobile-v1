@@ -82,6 +82,10 @@ class MainActivity : AppCompatActivity() {
             "Finance" -> startActivity(Intent(this, FinanceActivity::class.java))
             "POS" -> startActivity(Intent(this, POSActivity::class.java))
             "Bookings" -> startActivity(Intent(this, BookingsActivity::class.java))
+            "HR" -> Toast.makeText(this, "HR module coming soon!", Toast.LENGTH_SHORT).show()
+            "User" -> Toast.makeText(this, "User Management module coming soon!", Toast.LENGTH_SHORT).show()
+            "Procurement" -> Toast.makeText(this, "Procurement module coming soon!", Toast.LENGTH_SHORT).show()
+            "Configuration" -> Toast.makeText(this, "Configuration module coming soon!", Toast.LENGTH_SHORT).show()
             else -> Toast.makeText(this, "Navigation for ${card.title} coming soon!", Toast.LENGTH_SHORT).show()
         }
     }
@@ -91,7 +95,11 @@ class MainActivity : AppCompatActivity() {
             DashboardCard("Inventory"),
             DashboardCard("Finance"),
             DashboardCard("POS"),
-            DashboardCard("Bookings" )
+            DashboardCard("Bookings" ),
+            DashboardCard("HR"),
+            DashboardCard("User"),
+            DashboardCard("Procurement"),
+            DashboardCard("Configuration")
         )
         adapter.updateCards(dashboardCards)
     }
