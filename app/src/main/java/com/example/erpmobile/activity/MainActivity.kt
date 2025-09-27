@@ -54,8 +54,8 @@ class MainActivity : AppCompatActivity() {
         progressBar = findViewById(R.id.progressBar)
 
         // Initially hide progress bar and show dashboard
-        progressBar.visibility = android.view.View.GONE
-        recyclerDashboard.visibility = android.view.View.VISIBLE
+        progressBar.visibility = android.view.View.VISIBLE
+        recyclerDashboard.visibility = android.view.View.GONE
         setupRecyclerView()
     }
 
