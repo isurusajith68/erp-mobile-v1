@@ -39,7 +39,7 @@ class SessionCookieJar : CookieJar {
     }
 
     fun getAuthToken(): String? {
-        val host = "10.0.2.2"
+        val host = "v2d.api.ceyinfo.com"
         return cookieStore[host]?.find { it.name == "authToken" }?.value
     }
 
@@ -48,11 +48,11 @@ class SessionCookieJar : CookieJar {
             val authCookie = Cookie.Builder()
                 .name("authToken")
                 .value(token)
-                .domain("10.0.2.2")
+                .domain("v2d.api.ceyinfo.com")
                 .path("/")
                 .build()
             
-            val host = "10.0.2.2"
+            val host = "v2d.api.ceyinfo.com"
             if (!cookieStore.containsKey(host)) {
                 cookieStore[host] = mutableListOf()
             }
@@ -66,7 +66,7 @@ class SessionCookieJar : CookieJar {
 
 object RetrofitClient {
   
-    private const val BASE_URL = "http://10.0.2.2:4008/api/v1/"
+    private const val BASE_URL = "https://v2d.api.ceyinfo.com/api/v1/"
     
     private val cookieJar = SessionCookieJar()
 

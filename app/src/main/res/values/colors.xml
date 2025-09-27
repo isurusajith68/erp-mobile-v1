@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary Colors -->
-    <color name="primary_color">#667eea</color>
-    <color name="primary_dark">#4a5bb8</color>
-    <color name="primary_light">#99a7ff</color>
-
+    <color name="primary_color">#2196F3</color>
+    <color name="primary_dark">#1976D2</color>
+    <color name="primary_light">#64B5F6</color>
+    <color name="secondary_color">#0052ac</color>
     <!-- Accent Colors -->
     <color name="accent_color">#764ba2</color>
     <color name="accent_light">#E8DEF8</color>
@@ -15,7 +15,7 @@
     <color name="card_background">#FFFFFF</color>
 
     <!-- Gradient Colors -->
-    <color name="gradient_start">#667eea</color>
+    <color name="gradient_start">#2196F3</color>
     <color name="gradient_end">#764ba2</color>
 
     <!-- Text Colors -->
@@ -29,7 +29,7 @@
     <color name="border_medium">#BDBDBD</color>
 
     <!-- Icon Colors -->
-    <color name="icon_tint">#667eea</color>
+    <color name="icon_tint">#2196F3</color>
 
     <!-- Utility Colors -->
     <color name="white_semi_transparent">#80FFFFFF</color>

@@ -9,25 +9,29 @@ import com.example.erpmobile.R
 class InventoryActivity : AppCompatActivity() {
 
     private lateinit var tvTitle: TextView
-    private lateinit var buttonBack: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_inventory)
 
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.title = "Inventory"
+
         initializeViews()
-        setupBackButton()
     }
 
     private fun initializeViews() {
         tvTitle = findViewById(R.id.tvInventoryTitle)
-        buttonBack = findViewById(R.id.buttonBack)
         tvTitle.text = "Inventory Management"
     }
 
-    private fun setupBackButton() {
-        buttonBack.setOnClickListener {
-            finish()
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        return when (item.itemId) {
+            android.R.id.home -> {
+                finish()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
         }
     }
 }

@@ -22,8 +22,7 @@ class DashboardAdapter(
     override fun onBindViewHolder(holder: CardViewHolder, position: Int) {
         val card = cards[position]
         holder.tvTitle.text = card.title
-        holder.tvValue.text = card.value
-        
+
         holder.itemView.setOnClickListener {
             onCardClick?.invoke(card)
         }
@@ -38,6 +37,5 @@ class DashboardAdapter(
 
     class CardViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val tvTitle: TextView = itemView.findViewById(R.id.tvCardTitle)
-        val tvValue: TextView = itemView.findViewById(R.id.tvCardValue)
     }
 }

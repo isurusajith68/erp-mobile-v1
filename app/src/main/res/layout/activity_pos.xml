@@ -26,11 +26,4 @@
         android:layout_marginBottom="32dp"
         android:textColor="@android:color/darker_gray" />
 
-    <Button
-        android:id="@+id/buttonBack"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Back to Dashboard"
-        android:layout_marginTop="32dp" />
-
 </LinearLayout>

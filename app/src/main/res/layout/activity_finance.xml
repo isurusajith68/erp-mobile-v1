@@ -11,30 +11,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/tvFinanceTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="💰 Finance Dashboard"
-            android:textColor="@color/white"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:background="@drawable/header_gradient"
-            android:padding="20dp"
-            android:layout_marginHorizontal="-20dp"
-            android:layout_marginTop="-20dp"
-            android:layout_marginBottom="32dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="📊 Extract marketing executive visit data from captured sheets"
-            android:textSize="16sp"
-            android:gravity="center"
-            android:layout_marginBottom="24dp"
-            android:textColor="@color/text_secondary" />
-
         <Button
             android:id="@+id/buttonCaptureInvoice"
             style="@style/PrimaryButton"
@@ -79,15 +55,6 @@
             android:background="#F5F5F5"
             android:text="Extracted text will appear here..."
             android:textColor="@android:color/black" />
-
-        <Button
-            android:id="@+id/buttonBack"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Back to Dashboard"
-            android:background="@drawable/logout_button_background"
-            android:textColor="@android:color/white" />
 
     </LinearLayout>
 </ScrollView>

@@ -70,6 +70,15 @@
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
+        <!-- Loading Spinner -->
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone" />
+
         <!-- Dashboard RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerDashboard"
@@ -95,13 +104,12 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:text="Logout"
-            android:background="@drawable/logout_button_background"
-            android:textColor="@color/text_on_error"
+            android:backgroundTint="@color/logout_button_tint"
+            android:textColor="@android:color/white"
             android:textStyle="bold"
             android:textSize="16sp"
             android:elevation="3dp"
-            android:stateListAnimator="@animator/button_elevation"
-            style="@style/Widget.AppCompat.Button.Colored" />
+            android:stateListAnimator="@animator/button_elevation" />
 
     </LinearLayout>
 

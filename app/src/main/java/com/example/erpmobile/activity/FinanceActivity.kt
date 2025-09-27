@@ -3,12 +3,13 @@ package com.example.erpmobile.activity
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Base64
 import android.util.Log
 import android.widget.Button
 import android.widget.ImageView
@@ -17,6 +18,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.erpmobile.R
 import com.example.erpmobile.data.network.RetrofitClient
@@ -28,33 +30,30 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response as RetrofitResponse
-import java.io.ByteArrayOutputStream
+import java.io.File
 
 class FinanceActivity : AppCompatActivity() {
 
-    private lateinit var tvTitle: TextView
-    private lateinit var buttonBack: Button
     private lateinit var buttonCaptureInvoice: Button
     private lateinit var buttonUploadInvoice: Button
-    private lateinit var buttonExtractText: Button
     private lateinit var ivInvoicePreview: ImageView
     private lateinit var tvExtractedText: TextView
+    private lateinit var buttonExtractText: Button
 
-    private var capturedImageBitmap: Bitmap? = null
+    private var capturedImageUri: Uri? = null
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
                 launchCamera()
             } else {
-                Toast.makeText(this, "Camera permission is required to capture invoices", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Camera permission is required", Toast.LENGTH_LONG).show()
             }
         }
 
-    private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
-        if (bitmap != null) {
-            capturedImageBitmap = bitmap
-            displayCapturedImage(bitmap)
+    private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && capturedImageUri != null) {
+            displayCapturedImage(capturedImageUri!!)
             buttonExtractText.isEnabled = true
         } else {
             Toast.makeText(this, "Failed to capture image", Toast.LENGTH_SHORT).show()
@@ -66,21 +65,15 @@ class FinanceActivity : AppCompatActivity() {
             if (isGranted) {
                 launchGalleryPicker()
             } else {
-                // Permission denied - show options
-                Toast.makeText(
-                    this,
-                    "Storage permission is required to upload images. Please grant permission in app settings.",
-                    Toast.LENGTH_LONG
-                ).show()
-
-                // Optionally open settings (you can add a button for this in the UI)
-                // openAppSettings()
+                Toast.makeText(this, "Storage permission is required", Toast.LENGTH_LONG).show()
             }
         }
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
-            loadImageFromUri(uri)
+            capturedImageUri = uri
+            displayCapturedImage(uri)
+            buttonExtractText.isEnabled = true
         } else {
             Toast.makeText(this, "No image selected", Toast.LENGTH_SHORT).show()
         }
@@ -90,64 +83,54 @@ class FinanceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_finance)
 
+        // Enable action bar back button
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.title = "Finance"
+
         initializeViews()
         setupClickListeners()
     }
 
     private fun initializeViews() {
-        tvTitle = findViewById(R.id.tvFinanceTitle)
-        buttonBack = findViewById(R.id.buttonBack)
         buttonCaptureInvoice = findViewById(R.id.buttonCaptureInvoice)
         buttonUploadInvoice = findViewById(R.id.buttonUploadInvoice)
         ivInvoicePreview = findViewById(R.id.ivInvoicePreview)
         tvExtractedText = findViewById(R.id.tvExtractedText)
         buttonExtractText = findViewById(R.id.buttonExtractText)
 
-        tvTitle.text = "Finance Dashboard"
         buttonExtractText.isEnabled = false
     }
 
     private fun setupClickListeners() {
-        buttonBack.setOnClickListener {
-            finish()
-        }
-
-        buttonCaptureInvoice.setOnClickListener {
-            checkCameraPermissionAndLaunch()
-        }
-
-        buttonUploadInvoice.setOnClickListener {
-            checkStoragePermissionAndLaunch()
-        }
-
+        buttonCaptureInvoice.setOnClickListener { checkCameraPermissionAndLaunch() }
+        buttonUploadInvoice.setOnClickListener { checkStoragePermissionAndLaunch() }
         buttonExtractText.setOnClickListener {
-            capturedImageBitmap?.let { bitmap ->
-                extractTextFromImage(bitmap)
+            capturedImageUri?.let { uri ->
+                uploadImageAndExtractText(uri)
             } ?: Toast.makeText(this, "No image selected yet!", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun checkCameraPermissionAndLaunch() {
         when {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED -> {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> {
                 launchCamera()
             }
             shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) -> {
-                Toast.makeText(this, "Camera access is needed to scan invoices.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Camera access is needed.", Toast.LENGTH_LONG).show()
                 requestPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
-            else -> {
-                requestPermissionLauncher.launch(Manifest.permission.CAMERA)
-            }
+            else -> requestPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
     private fun launchCamera() {
-        takePictureLauncher.launch(null)
+        val imageFile = File(externalCacheDir, "invoice_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(this, "${packageName}.provider", imageFile)
+        capturedImageUri = uri
+        takePictureLauncher.launch(uri)
     }
+
 
     private fun launchGalleryPicker() {
         pickImageLauncher.launch("image/*")
@@ -155,18 +138,13 @@ class FinanceActivity : AppCompatActivity() {
 
     private fun checkStoragePermissionAndLaunch() {
         val permission = getStoragePermission()
-
         when {
-            isStoragePermissionGranted() -> {
-                launchGalleryPicker()
-            }
+            isStoragePermissionGranted() -> launchGalleryPicker()
             shouldShowRequestPermissionRationale(permission) -> {
-                Toast.makeText(this, "Storage access is needed to upload images from gallery.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Storage access is needed.", Toast.LENGTH_LONG).show()
                 requestStoragePermissionLauncher.launch(permission)
             }
-            else -> {
-                requestStoragePermissionLauncher.launch(permission)
-            }
+            else -> requestStoragePermissionLauncher.launch(permission)
         }
     }
 
@@ -182,76 +160,83 @@ class FinanceActivity : AppCompatActivity() {
         return ContextCompat.checkSelfPermission(this, getStoragePermission()) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun openAppSettings() {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", packageName, null)
-        }
-        startActivity(intent)
-    }
-
-    private fun loadImageFromUri(uri: Uri) {
-        try {
-            val bitmap = MediaStore.Images.Media.getBitmap(contentResolver, uri)
-            capturedImageBitmap = bitmap
-            displayCapturedImage(bitmap)
-            buttonExtractText.isEnabled = true
-            Toast.makeText(this, "Image loaded successfully!", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Failed to load image: ${e.message}", Toast.LENGTH_SHORT).show()
-            Log.e("FinanceActivity", "Error loading image from URI", e)
+    private fun displayCapturedImage(uri: Uri?) {
+        uri?.let {
+            ivInvoicePreview.scaleType = ImageView.ScaleType.CENTER_CROP
+            ivInvoicePreview.setImageURI(it)
+            ivInvoicePreview.alpha = 0f
+            ivInvoicePreview.animate().alpha(1f).setDuration(300).start()
         }
     }
 
-    private fun displayCapturedImage(bitmap: Bitmap) {
-        ivInvoicePreview.scaleType = ImageView.ScaleType.CENTER_CROP
-
-        ivInvoicePreview.setImageBitmap(bitmap)
-
-        ivInvoicePreview.alpha = 0f
-        ivInvoicePreview.animate()
-            .alpha(1f)
-            .setDuration(300)
-            .start()
-    }
-
-    private fun extractTextFromImage(bitmap: Bitmap) {
-        tvExtractedText.text = "Extracting marketing data..."
+    private fun uploadImageAndExtractText(uri: Uri) {
+        tvExtractedText.text = "Uploading image and extracting marketing data..."
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                // Convert Bitmap to JPEG bytes
-                val stream = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
-                val imageBytes = stream.toByteArray()
+                val imageBytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw Exception("Failed to read image from URI")
 
-                // Create RequestBody from image bytes
-                val requestBody = imageBytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
+                val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
 
-                // Create MultipartBody.Part for the image
-                val imagePart = MultipartBody.Part.createFormData("image", "invoice.jpg", requestBody)
+                // Convert image to base64 with data URL format
+                val base64Image = Base64.encodeToString(imageBytes, Base64.DEFAULT)
+                val dataUrl = "data:$mimeType;base64,$base64Image"
 
-                // Make API call using Retrofit
-                val response: RetrofitResponse<JsonElement> = RetrofitClient.apiService.extractMarketingData(imagePart)
+                // Create request body with image field
+                val requestBody: Map<String, String> = mapOf("image" to dataUrl)
 
-                // Handle response
+                // First, upload the image
                 withContext(Dispatchers.Main) {
-                    if (response.isSuccessful) {
-                        response.body()?.let { jsonResponse ->
+                    tvExtractedText.text = "Step 1: Uploading image..."
+                }
+
+                val uploadResponse: RetrofitResponse<JsonElement> =
+                    RetrofitClient.apiService.uploadImage(requestBody)
+
+                if (!uploadResponse.isSuccessful) {
+                    val errorMessage = uploadResponse.errorBody()?.string() ?: "Unknown error"
+                    withContext(Dispatchers.Main) {
+                        tvExtractedText.text = "Upload failed: ${uploadResponse.code()}\n$errorMessage"
+                        Log.e("FinanceActivity", "Upload Error: ${uploadResponse.code()} - $errorMessage")
+                    }
+                    return@launch
+                }
+
+                // If upload successful, proceed with marketing data extraction
+                withContext(Dispatchers.Main) {
+                    tvExtractedText.text = "Step 2: Extracting marketing data..."
+                }
+
+                // For extraction, we still need multipart since the extract endpoint expects multipart
+                val requestBodyForExtract = imageBytes.toRequestBody(mimeType.toMediaTypeOrNull())
+                val imagePart = MultipartBody.Part.createFormData(
+                    "image",
+                    "invoice.${mimeType.substringAfter("/")}",
+                    requestBodyForExtract
+                )
+
+                val extractResponse: RetrofitResponse<JsonElement> =
+                    RetrofitClient.apiService.extractMarketingData(imagePart)
+
+                withContext(Dispatchers.Main) {
+                    if (extractResponse.isSuccessful) {
+                        extractResponse.body()?.let { jsonResponse ->
                             displayMarketingData(jsonResponse.toString())
                         } ?: run {
-                            tvExtractedText.text = "No data received from server"
+                            tvExtractedText.text = "Upload successful but no marketing data received"
                         }
                     } else {
-                        val errorMessage = response.errorBody()?.string() ?: "Unknown error"
-                        tvExtractedText.text = "API Error: ${response.code()}\n$errorMessage"
-                        Log.e("FinanceActivity", "API Error: ${response.code()} - $errorMessage")
+                        val errorMessage = extractResponse.errorBody()?.string() ?: "Unknown error"
+                        tvExtractedText.text = "Upload successful but extraction failed: ${extractResponse.code()}\n$errorMessage"
+                        Log.e("FinanceActivity", "Extraction Error: ${extractResponse.code()} - $errorMessage")
                     }
                 }
 
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    tvExtractedText.text = "Failed to extract data: ${e.message}"
-                    Log.e("FinanceActivity", "Data extraction failed", e)
+                    tvExtractedText.text = "Failed to process image: ${e.message}"
+                    Log.e("FinanceActivity", "Image processing failed", e)
                 }
             }
         }
@@ -259,11 +244,20 @@ class FinanceActivity : AppCompatActivity() {
 
     private fun displayMarketingData(jsonResponse: String) {
         try {
-            // Display the raw JSON response
-            tvExtractedText.text = "� Raw JSON Response:\n\n$jsonResponse"
+            tvExtractedText.text = "Upload & Extraction Complete!\n\nMarketing Data:\n\n$jsonResponse"
         } catch (e: Exception) {
             tvExtractedText.text = "Error displaying data: ${e.message}\n\nRaw response: $jsonResponse"
             Log.e("FinanceActivity", "Display error", e)
+        }
+    }
+
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        return when (item.itemId) {
+            android.R.id.home -> {
+                finish()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
         }
     }
 }

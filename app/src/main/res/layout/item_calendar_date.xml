@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="40dp"
+    android:layout_height="40dp"
+    android:padding="2dp">
+
+    <TextView
+        android:id="@+id/tvDate"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:text="1"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:textColor="@color/text_primary"
+        android:background="@drawable/calendar_date_normal"
+        android:clickable="true"
+        android:focusable="true" />
+
+</FrameLayout>

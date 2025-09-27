@@ -4,10 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.erpmobile.adapter.DashboardAdapter
 import com.example.erpmobile.data.model.DashboardCard
@@ -27,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var buttonLogout: Button
     private lateinit var propertySpinner: Spinner
     private lateinit var recyclerDashboard: RecyclerView
+    private lateinit var progressBar: ProgressBar
     private lateinit var adapter: DashboardAdapter
     private var properties: List<Property> = emptyList()
 
@@ -49,6 +51,11 @@ class MainActivity : AppCompatActivity() {
         buttonLogout = findViewById(R.id.buttonLogout)
         propertySpinner = findViewById(R.id.spinnerDashboardType)
         recyclerDashboard = findViewById(R.id.recyclerDashboard)
+        progressBar = findViewById(R.id.progressBar)
+
+        // Initially hide progress bar and show dashboard
+        progressBar.visibility = android.view.View.GONE
+        recyclerDashboard.visibility = android.view.View.VISIBLE
         setupRecyclerView()
     }
 
@@ -61,7 +68,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        recyclerDashboard.layoutManager = LinearLayoutManager(this)
+        recyclerDashboard.layoutManager = GridLayoutManager(this, 2)
         adapter = DashboardAdapter(emptyList()) { card ->
             onCardClicked(card)
         }
@@ -74,15 +81,17 @@ class MainActivity : AppCompatActivity() {
             "Inventory" -> startActivity(Intent(this, InventoryActivity::class.java))
             "Finance" -> startActivity(Intent(this, FinanceActivity::class.java))
             "POS" -> startActivity(Intent(this, POSActivity::class.java))
+            "Bookings" -> startActivity(Intent(this, BookingsActivity::class.java))
             else -> Toast.makeText(this, "Navigation for ${card.title} coming soon!", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun setupDashboard() {
         val dashboardCards = listOf(
-            DashboardCard("Inventory", "Manage stock and products"),
-            DashboardCard("Finance", "Financial reports and analytics"),
-            DashboardCard("POS", "Point of sale system")
+            DashboardCard("Inventory"),
+            DashboardCard("Finance"),
+            DashboardCard("POS"),
+            DashboardCard("Bookings" )
         )
         adapter.updateCards(dashboardCards)
     }
@@ -193,6 +202,12 @@ class MainActivity : AppCompatActivity() {
     private fun changeProperty(id: Int) {
         lifecycleScope.launch {
             try {
+                // Show loading state
+                runOnUiThread {
+                    progressBar.visibility = android.view.View.VISIBLE
+                    recyclerDashboard.visibility = android.view.View.GONE
+                }
+
                 val response = RetrofitClient.apiService.changeProperty(id)
                 Log.d("MainActivity", "Change property response: ${response.code()}")
 
@@ -201,24 +216,35 @@ class MainActivity : AppCompatActivity() {
                     Log.d("MainActivity", "Property changed successfully")
 
                     runOnUiThread {
+                        // Hide loading, show dashboard
+                        progressBar.visibility = android.view.View.GONE
+                        recyclerDashboard.visibility = android.view.View.VISIBLE
                         Toast.makeText(this@MainActivity, "Property changed successfully!", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     runOnUiThread {
-                        Toast.makeText(this@MainActivity, "Failed to change property", Toast.LENGTH_SHORT).show()
+                        // Hide loading, keep dashboard hidden, show error
+                        progressBar.visibility = android.view.View.GONE
+                        recyclerDashboard.visibility = android.view.View.GONE
+                        val errorMsg = response.errorBody()?.string() ?: "Unknown error"
+                        Toast.makeText(this@MainActivity, "Failed to change property: $errorMsg", Toast.LENGTH_LONG).show()
                     }
                 }
             } catch (e: Exception) {
                 runOnUiThread {
+                    // Hide loading, keep dashboard hidden, show error
+                    progressBar.visibility = android.view.View.GONE
+                    recyclerDashboard.visibility = android.view.View.GONE
+
                     val errorMessage = when {
                         e is java.net.SocketException || e.message?.contains("Connection reset") == true ->
-                            "Cannot connect to server"
+                            "Cannot connect to server. Please check your internet connection."
                         e.message?.contains("timeout") == true ->
-                            "Request timeout"
+                            "Request timeout. Please try again."
                         else ->
                             "Network error: ${e.message}"
                     }
-                    Toast.makeText(this@MainActivity, "Error changing property: $errorMessage", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Error changing property: $errorMessage", Toast.LENGTH_LONG).show()
                 }
             }
         }
