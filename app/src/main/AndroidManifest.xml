@@ -51,6 +51,9 @@
             android:name=".activity.BookingsActivity"
             android:exported="false" />
         <activity
+            android:name=".activity.ConfigurationActivity"
+            android:exported="false" />
+        <activity
             android:name=".activity.LoginActivity"
             android:exported="false"
             android:label="@string/app_name"

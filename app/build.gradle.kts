@@ -75,5 +75,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
     // implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3") // REMOVED duplicate
 
+    // Glide for image loading
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+
     // Removed Google Cloud Vision dependency - using REST API instead
 }
