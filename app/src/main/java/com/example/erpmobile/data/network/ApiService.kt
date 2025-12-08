@@ -10,6 +10,11 @@ import com.example.erpmobile.data.model.BookingsResponse
 import com.example.erpmobile.data.model.PropertyInfoResponse
 import com.example.erpmobile.data.model.TagsResponse
 import com.example.erpmobile.data.model.VerifyTokenResponse
+import com.example.erpmobile.data.model.SubscribeRequest
+import com.example.erpmobile.data.model.UnsubscribeRequest
+import com.example.erpmobile.data.model.RegisterTokenRequest
+import com.example.erpmobile.data.model.RegisterDeviceRequest
+import com.example.erpmobile.data.model.ApiResponse
 import com.google.gson.JsonElement
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -53,4 +58,13 @@ interface ApiService {
 
     @GET("property/gettags")
     suspend fun getTags(): RetrofitResponse<TagsResponse>
+
+    @POST("notifications/subscribe-topic")
+    suspend fun subscribeToTopic(@Body request: SubscribeRequest): RetrofitResponse<ApiResponse>
+
+    @POST("notifications/unsubscribe-topic")
+    suspend fun unsubscribeFromTopic(@Body request: UnsubscribeRequest): RetrofitResponse<ApiResponse>
+
+    @POST("notifications/register-device")
+    suspend fun registerDevice(@Body request: RegisterDeviceRequest): RetrofitResponse<ApiResponse>
 }

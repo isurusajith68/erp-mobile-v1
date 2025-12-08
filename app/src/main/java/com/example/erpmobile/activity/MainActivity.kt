@@ -1,6 +1,8 @@
 package com.example.erpmobile.activity
 
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
@@ -8,6 +10,8 @@ import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.erpmobile.adapter.DashboardAdapter
@@ -19,6 +23,7 @@ import com.example.erpmobile.data.model.Property
 import com.example.erpmobile.data.model.PropertyChangeResponse
 import com.example.erpmobile.data.model.VerifyTokenResponse
 import com.example.erpmobile.data.network.RetrofitClient
+import com.example.erpmobile.service.FCMTokenManager
 import com.example.erpmobile.utils.SharedPrefHelper
 import kotlinx.coroutines.launch
 
@@ -30,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recyclerDashboard: RecyclerView
     private lateinit var progressBar: ProgressBar
     private lateinit var adapter: DashboardAdapter
+    private lateinit var tokenManager: FCMTokenManager
     private var properties: List<Property> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,12 +44,19 @@ class MainActivity : AppCompatActivity() {
 
         try {
             initializeViews()
+            initializeFCM()
             verifyTokenAndLoadData()
             setupLogoutButton()
+            handleNotificationIntent(intent)
         } catch (e: Exception) {
             Log.e("MainActivity", "Error in onCreate", e)
             redirectToLogin()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotificationIntent(intent)
     }
 
     private fun initializeViews() {
@@ -258,9 +271,79 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun initializeFCM() {
+        tokenManager = FCMTokenManager(this)
+        tokenManager.initialize()
+
+        // Request notification permission (Android 13+)
+        requestNotificationPermission()
+
+        // Subscribe to general notifications
+        tokenManager.subscribeToTopic("general")
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    NOTIFICATION_PERMISSION_CODE
+                )
+            }
+        }
+    }
+
+    // private fun handleNotificationIntent(intent: Intent) { // TODO: Uncomment after Firebase setup
+    private fun handleNotificationIntent(intent: Intent) {
+        // Handle deep links from notifications
+        intent.getStringExtra("action")?.let { action ->
+            when (action) {
+                "booking_details" -> {
+                    val bookingId = intent.getStringExtra("booking_id")
+                    navigateToBookingDetails(bookingId)
+                }
+                "announcement" -> {
+                    navigateToAnnouncements()
+                }
+                "finance_alert" -> {
+                    navigateToFinance()
+                }
+                "inventory_alert" -> {
+                    navigateToInventory()
+                }
+            }
+        }
+    }
+
+    private fun navigateToBookingDetails(bookingId: String?) {
+        val intent = Intent(this, BookingsActivity::class.java)
+        bookingId?.let { intent.putExtra("booking_id", it) }
+        startActivity(intent)
+    }
+
+    private fun navigateToAnnouncements() {
+        // Navigate to announcements section
+        Toast.makeText(this, "Navigating to announcements", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun navigateToFinance() {
+        startActivity(Intent(this, FinanceActivity::class.java))
+    }
+
+    private fun navigateToInventory() {
+        startActivity(Intent(this, InventoryActivity::class.java))
+    }
+
     private fun redirectToLogin() {
         SharedPrefHelper.clear(this)
         startActivity(Intent(this, LoginActivity::class.java))
         finish()
+    }
+
+    companion object {
+        private const val NOTIFICATION_PERMISSION_CODE = 1001
     }
 }

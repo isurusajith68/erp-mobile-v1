@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "66545826087",
+    "project_id": "fir-admin-sdk-b9562",
+    "storage_bucket": "fir-admin-sdk-b9562.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:66545826087:android:ae9470a2f4528b27535102",
+        "android_client_info": {
+          "package_name": "com.example.erpmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMaL3opp2v_R8K1qv3z7NN4Gv1FPkepx4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
