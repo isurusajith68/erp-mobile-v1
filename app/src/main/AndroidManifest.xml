@@ -52,6 +52,12 @@
             android:name=".activity.BookingsActivity"
             android:exported="false" />
         <activity
+            android:name=".activity.DailyBookingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.PriceScheduleActivity"
+            android:exported="false" />
+        <activity
             android:name=".activity.ConfigurationActivity"
             android:exported="false" />
         <activity

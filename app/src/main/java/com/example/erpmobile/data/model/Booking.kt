@@ -20,7 +20,7 @@ data class Booking(
     val basis: String,
     val adultcount: Int,
     val childcount: Int,
-    val price: Int,
+    val price: Any,
     val floor_name: String,
     val building_name: String,
     val channel_name: String,

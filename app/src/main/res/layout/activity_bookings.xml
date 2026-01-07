@@ -111,6 +111,15 @@
             android:gravity="center"
             android:textColor="@color/text_secondary" />
 
+        <ProgressBar
+            android:id="@+id/progressBookings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginBottom="8dp"
+            android:indeterminateTint="@color/primary_color"
+            android:visibility="gone" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvBookingsList"
             android:layout_width="match_parent"

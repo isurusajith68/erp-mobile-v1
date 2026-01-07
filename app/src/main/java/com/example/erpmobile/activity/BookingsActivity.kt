@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.CalendarView
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -33,11 +34,11 @@ class BookingsActivity : AppCompatActivity() {
     private lateinit var tvMonthYear: TextView
     private lateinit var btnPrevMonth: Button
     private lateinit var btnNextMonth: Button
+    private lateinit var progressBookings: ProgressBar
     private lateinit var bookingsAdapter: BookingsAdapter
 
     private var bookingsList: List<Booking> = emptyList()
 
-    // Calendar fields
     private val calendar = Calendar.getInstance()
     private var selectedDate: Calendar? = null
 
@@ -58,15 +59,11 @@ class BookingsActivity : AppCompatActivity() {
     private fun generateCalendarWeeks(): List<CalendarWeek> {
         val weeks = mutableListOf<CalendarWeek>()
         val cal = calendar.clone() as Calendar
-
-        // Set to first day of month
         cal.set(Calendar.DAY_OF_MONTH, 1)
 
-        // Find the first day of the week for the first week
         val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
         cal.add(Calendar.DAY_OF_MONTH, -(firstDayOfWeek - Calendar.SUNDAY))
 
-        // Generate 6 weeks (to cover all possible month layouts)
         for (week in 0..5) {
             val weekDates = mutableListOf<CalendarWeek.CalendarDate>()
             for (day in 0..6) {
@@ -115,19 +112,17 @@ class BookingsActivity : AppCompatActivity() {
         tvMonthYear = findViewById(R.id.tvMonthYear)
         btnPrevMonth = findViewById(R.id.btnPrevMonth)
         btnNextMonth = findViewById(R.id.btnNextMonth)
+        progressBookings = findViewById(R.id.progressBookings)
 
         tvBookingsCount.text = "Loading bookings..."
 
-        // Setup RecyclerViews
         rvCalendarGrid.layoutManager = LinearLayoutManager(this)
         rvBookingsList.layoutManager = LinearLayoutManager(this)
         bookingsAdapter = BookingsAdapter(emptyList())
         rvBookingsList.adapter = bookingsAdapter
 
-        // Initialize calendar display
         updateCalendarDisplay()
         
-        // Auto-select today's date
         selectTodayDate()
     }
 
@@ -143,30 +138,34 @@ class BookingsActivity : AppCompatActivity() {
         btnPrevMonth.setOnClickListener {
             calendar.add(Calendar.MONTH, -1)
             updateCalendarDisplay()
+            loadBookings()
         }
 
         btnNextMonth.setOnClickListener {
             calendar.add(Calendar.MONTH, 1)
             updateCalendarDisplay()
+            loadBookings()
         }
     }
 
     private fun loadBookings() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val response: RetrofitResponse<BookingsResponse> = RetrofitClient.apiService.getAllBookings()
+                withContext(Dispatchers.Main) {
+                    progressBookings.visibility = android.view.View.VISIBLE
+                }
+                val month = calendar.get(Calendar.MONTH) + 1
+                val response: RetrofitResponse<BookingsResponse> =
+                    RetrofitClient.apiService.getAllBookings(month)
                 Log.d("BookingsActivity", "API Response: $response")
                 withContext(Dispatchers.Main) {
+                    progressBookings.visibility = android.view.View.GONE
                     if (response.isSuccessful) {
                         response.body()?.let { bookingsResponse ->
                             bookingsList = bookingsResponse.data ?: emptyList()
                             highlightBookingDates()
-                            selectTodayDate() // Auto-select today after loading bookings
-                            Log.d("BookingsActivity", "Loaded ${bookingsList.size} bookings")
-                            // Debug: Log first few booking dates to see format
-                            bookingsList.take(3).forEach { booking ->
-                                Log.d("BookingsActivity", "Sample booking date: '${booking.checkindate}' for booking ${booking.booking_id}")
-                            }
+                            selectTodayDate() 
+                          
                         } ?: run {
                             tvBookingsCount.text = "No bookings data received"
                             Log.e("BookingsActivity", "Response body is null")
@@ -179,6 +178,7 @@ class BookingsActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    progressBookings.visibility = android.view.View.GONE
                     tvBookingsCount.text = "Failed to load bookings: ${e.message}"
                     Log.e("BookingsActivity", "Exception loading bookings", e)
                 }
@@ -187,14 +187,12 @@ class BookingsActivity : AppCompatActivity() {
     }
 
     private fun highlightBookingDates() {
-        // Update calendar display to show booking highlights
         updateCalendarDisplay()
     }
 
     private fun getBookingDates(): Set<String> {
         return bookingsList.mapNotNull { booking ->
             try {
-                // Use checkindate as the booking date - parse from API format and convert to standard format
                 booking.checkindate?.let { apiDateString ->
                     DateUtils.parseApiDate(apiDateString)?.let { parsedDate ->
                         DateUtils.dateFormat.format(parsedDate)
@@ -211,7 +209,6 @@ class BookingsActivity : AppCompatActivity() {
         val selectedDateStr = DateUtils.dateFormat.format(date)
         val displayDateStr = DateUtils.displayDateFormat.format(date)
         
-        // Update selected date in calendar
         selectedDate = Calendar.getInstance().apply { time = date }
         updateCalendarDisplay()
 

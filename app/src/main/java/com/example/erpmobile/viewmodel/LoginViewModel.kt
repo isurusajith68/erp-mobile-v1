@@ -16,29 +16,47 @@ class LoginViewModel(
     private val repository: AuthRepository = AuthRepository()
 ) : ViewModel() {
 
+    companion object {
+        private const val TAG = "LoginViewModel"
+    }
+
     private val _loginResult = MutableLiveData<Result<LoginResponse>>()
     val loginResult: LiveData<Result<LoginResponse>> = _loginResult
 
     fun login(email: String, password: String) {
         viewModelScope.launch {
+            val startedAt = System.currentTimeMillis()
             try {
                 val response: RetrofitResponse<LoginResponse> =
                     repository.login(LoginRequest(email, password))
-
+                val elapsedMs = System.currentTimeMillis() - startedAt
+                Log.d(
+                    TAG,
+                    "login response in ${elapsedMs}ms; email=${email.take(2)}***; " +
+                        "code=${response.code()}; message=${response.message()}"
+                )
                 if (response.isSuccessful) {
                     response.body()?.let {
+                        Log.d(TAG, "login success; body=$it")
                         _loginResult.postValue(Result.success(it))
                     } ?: run {
+                        Log.w(TAG, "login success but empty body")
                         _loginResult.postValue(Result.failure(Exception("Empty response body")))
                     }
                 } else {
+                    val errorBody = runCatching { response.errorBody()?.string() }.getOrNull()
+                    Log.w(
+                        TAG,
+                        "login failed; code=${response.code()}; message=${response.message()}; " +
+                            "errorBody=${errorBody ?: "null"}"
+                    )
                     val errorMsg = "Error ${response.code()} : ${response.message()}"
-                    Log.e("LoginViewModel", errorMsg)
+                    Log.e(TAG, errorMsg)
                     _loginResult.postValue(Result.failure(Exception(errorMsg)))
                 }
 
             } catch (e: Exception) {
-                Log.e("LoginViewModel", "Login Exception: ${e.message}", e)
+                Log.e(TAG, "Login exception: ${e.message}", e)
                 _loginResult.postValue(Result.failure(e))
             }
         }

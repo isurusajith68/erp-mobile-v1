@@ -30,6 +30,14 @@
 
     <!-- Icon Colors -->
     <color name="icon_tint">#2196F3</color>
+    <color name="booking_icon_tint">#72C294</color>
+    <color name="pos_icon_tint">#FFCC92</color>
+    <color name="finance_icon_tint">#72C294</color>
+    <color name="inventory_icon_tint">#9A66D2</color>
+    <color name="configuration_icon_tint">#8D9398</color>
+    <color name="hr_icon_tint">#00ADDC</color>
+    <color name="procurement_icon_tint">#561D84</color>
+    <color name="user_icon_tint">#BA1048</color>
 
     <!-- Utility Colors -->
     <color name="white_semi_transparent">#80FFFFFF</color>

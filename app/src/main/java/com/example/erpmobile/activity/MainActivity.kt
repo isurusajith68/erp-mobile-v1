@@ -37,6 +37,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: DashboardAdapter
     private lateinit var tokenManager: FCMTokenManager
     private var properties: List<Property> = emptyList()
+    private lateinit var cardDailyBooking: android.view.View
+    private lateinit var cardPriceSchedule: android.view.View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,11 +67,23 @@ class MainActivity : AppCompatActivity() {
         propertySpinner = findViewById(R.id.spinnerDashboardType)
         recyclerDashboard = findViewById(R.id.recyclerDashboard)
         progressBar = findViewById(R.id.progressBar)
+        cardDailyBooking = findViewById(R.id.cardDailyBooking)
+        cardPriceSchedule = findViewById(R.id.cardPriceSchedule)
 
         // Initially hide progress bar and show dashboard
         progressBar.visibility = android.view.View.VISIBLE
         recyclerDashboard.visibility = android.view.View.GONE
         setupRecyclerView()
+        setupQuickCards()
+    }
+
+    private fun setupQuickCards() {
+        cardDailyBooking.setOnClickListener {
+            startActivity(Intent(this, DailyBookingActivity::class.java))
+        }
+        cardPriceSchedule.setOnClickListener {
+            startActivity(Intent(this, PriceScheduleActivity::class.java))
+        }
     }
 
     private fun setupLogoutButton() {
@@ -105,14 +119,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupDashboard() {
         val dashboardCards = listOf(
-            DashboardCard("Configuration"),
-            DashboardCard("Inventory"),
-            DashboardCard("Finance"),
-            DashboardCard("POS"),
-            DashboardCard("Bookings" ),
-            DashboardCard("HR"),
-            DashboardCard("User"),
-            DashboardCard("Procurement"),
+            DashboardCard("Configuration", R.drawable.ic_settings, R.color.configuration_icon_tint),
+            DashboardCard("Inventory", R.drawable.ic_store, R.color.inventory_icon_tint),
+            DashboardCard("Finance", R.drawable.ic_wallet, R.color.finance_icon_tint),
+            DashboardCard("POS", R.drawable.ic_shopping_basket, R.color.pos_icon_tint),
+            DashboardCard("Bookings", R.drawable.ic_building_2, R.color.booking_icon_tint),
+            DashboardCard("HR", R.drawable.ic_users, R.color.hr_icon_tint),
+            DashboardCard("User", R.drawable.ic_circle_user, R.color.user_icon_tint),
+            DashboardCard("Procurement", R.drawable.ic_notebook, R.color.procurement_icon_tint),
         )
         adapter.updateCards(dashboardCards)
     }
@@ -190,7 +204,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handlePropertiesSuccess(loadedProperties: List<Property>) {
-        properties = loadedProperties
+         properties = loadedProperties
         runOnUiThread {
             Log.d("MainActivity", "Setting up properties with ${properties.size} items")
             val propertyNames = properties.map { it.name }
@@ -275,10 +289,8 @@ class MainActivity : AppCompatActivity() {
         tokenManager = FCMTokenManager(this)
         tokenManager.initialize()
 
-        // Request notification permission (Android 13+)
         requestNotificationPermission()
 
-        // Subscribe to general notifications
         tokenManager.subscribeToTopic("general")
     }
 
@@ -296,9 +308,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // private fun handleNotificationIntent(intent: Intent) { // TODO: Uncomment after Firebase setup
     private fun handleNotificationIntent(intent: Intent) {
-        // Handle deep links from notifications
         intent.getStringExtra("action")?.let { action ->
             when (action) {
                 "booking_details" -> {
@@ -325,7 +335,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun navigateToAnnouncements() {
-        // Navigate to announcements section
         Toast.makeText(this, "Navigating to announcements", Toast.LENGTH_SHORT).show()
     }
 

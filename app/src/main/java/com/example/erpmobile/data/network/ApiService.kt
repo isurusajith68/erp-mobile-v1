@@ -22,6 +22,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.Response
@@ -50,8 +51,8 @@ interface ApiService {
     @POST("upload/image")
     suspend fun uploadImage(@Body request: Map<String, String>): RetrofitResponse<JsonElement>
 
-    @GET("bookings/all-bookings")
-    suspend fun getAllBookings(): RetrofitResponse<BookingsResponse>
+    @GET("bookings/all-bookings-mobile")
+    suspend fun getAllBookings(@Query("month") month: Int): RetrofitResponse<BookingsResponse>
 
     @GET("property/info")
     suspend fun getPropertyInfo(): RetrofitResponse<PropertyInfoResponse>
