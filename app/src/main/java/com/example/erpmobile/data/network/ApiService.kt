@@ -7,6 +7,7 @@ import com.example.erpmobile.data.model.PropertiesResponse
 import com.example.erpmobile.data.model.SelectedOrgLoginRequest
 import com.example.erpmobile.data.model.Booking
 import com.example.erpmobile.data.model.BookingsResponse
+import com.example.erpmobile.data.model.PriceScheduleResponse
 import com.example.erpmobile.data.model.PropertyInfoResponse
 import com.example.erpmobile.data.model.TagsResponse
 import com.example.erpmobile.data.model.VerifyTokenResponse
@@ -53,6 +54,12 @@ interface ApiService {
 
     @GET("bookings/all-bookings-mobile")
     suspend fun getAllBookings(@Query("month") month: Int): RetrofitResponse<BookingsResponse>
+
+    @GET("bookings/daily-bookings-mobile")
+    suspend fun getDailyBookings(): RetrofitResponse<BookingsResponse>
+
+    @GET("bookings/getprice-today-details-mobile")
+    suspend fun getDailyPrices(): RetrofitResponse<PriceScheduleResponse>
 
     @GET("property/info")
     suspend fun getPropertyInfo(): RetrofitResponse<PropertyInfoResponse>

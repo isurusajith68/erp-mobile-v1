@@ -13,6 +13,10 @@ object DateUtils {
     val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
     val displayDateFormat = SimpleDateFormat("EEEE, MMMM dd, yyyy", Locale.ENGLISH)
     val monthYearFormat = SimpleDateFormat("MMMM yyyy", Locale.ENGLISH)
+    private val isoDateTimeFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ENGLISH).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    private val timeFormat = SimpleDateFormat("HH:mm", Locale.ENGLISH)
 
     fun parseApiDate(dateString: String): Date? {
         val cleanDateString = dateString.trim()
@@ -41,5 +45,14 @@ object DateUtils {
 
         Log.e("DateUtils", "Failed to parse date with any format: $cleanDateString")
         return null
+    }
+
+    fun formatTimeFromIso(dateString: String?): String {
+        if (dateString.isNullOrBlank()) return "N/A"
+        return try {
+            isoDateTimeFormat.parse(dateString)?.let { timeFormat.format(it) } ?: "N/A"
+        } catch (e: Exception) {
+            "N/A"
+        }
     }
 }

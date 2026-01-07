@@ -14,16 +14,34 @@
         android:textSize="24sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="8dp"
         android:textColor="@android:color/black" />
 
     <TextView
+        android:id="@+id/tvPriceScheduleStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Price schedule management will appear here."
-        android:textSize="16sp"
+        android:text="Loading price schedules..."
+        android:textSize="14sp"
         android:gravity="center"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="12dp"
         android:textColor="@android:color/darker_gray" />
+
+    <ProgressBar
+        android:id="@+id/progressPriceSchedule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="12dp"
+        android:indeterminateTint="@color/primary_color"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvPriceSchedules"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="8dp" />
 
 </LinearLayout>

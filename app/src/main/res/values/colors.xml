@@ -40,6 +40,10 @@
     <color name="user_icon_tint">#BA1048</color>
     <color name="checkin_green">#4CAF50</color>
     <color name="checkout_red">#E53935</color>
+    <color name="price_card_bg">#F3F8FF</color>
+    <color name="room_type_bg">#2E5AAC</color>
+    <color name="daily_booking_icon_tint">#0052AC</color>
+    <color name="price_schedule_icon_tint">#FDA01F</color>
 
     <!-- Utility Colors -->
     <color name="white_semi_transparent">#80FFFFFF</color>

@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.erpmobile.R
 import com.example.erpmobile.data.model.Booking
+import com.example.erpmobile.utils.DateUtils
 
 class BookingsAdapter(private var bookings: List<Booking>) :
     RecyclerView.Adapter<BookingsAdapter.BookingViewHolder>() {
@@ -43,11 +44,11 @@ class BookingsAdapter(private var bookings: List<Booking>) :
 
         // Check-in information
         holder.tvCheckinDate.text = booking.checkindate ?: "N/A"
-        holder.tvCheckinTime.text = booking.checkintime ?: "N/A"
+        holder.tvCheckinTime.text = DateUtils.formatTimeFromIso(booking.checkintime)
 
         // Check-out information
         holder.tvCheckoutDate.text = booking.checkoutdate ?: "N/A"
-        holder.tvCheckoutTime.text = booking.checkouttime ?: "N/A"
+        holder.tvCheckoutTime.text = DateUtils.formatTimeFromIso(booking.checkouttime)
 
         // Guest count
         holder.tvGuestCount.text = "👥 Adults: ${booking.adultcount}, Children: ${booking.childcount}"

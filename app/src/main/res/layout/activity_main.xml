@@ -124,12 +124,12 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical">
 
-                                <ImageView
-                                    android:layout_width="24dp"
-                                    android:layout_height="24dp"
-                                    android:src="@drawable/ic_dashboard"
-                                    app:tint="@color/icon_tint"
-                                    android:contentDescription="Daily Booking" />
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_clipboard_clock"
+                            app:tint="@color/daily_booking_icon_tint"
+                            android:contentDescription="Daily Booking" />
 
                                 <View
                                     android:layout_width="0dp"
@@ -183,12 +183,12 @@
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical">
 
-                                <ImageView
-                                    android:layout_width="24dp"
-                                    android:layout_height="24dp"
-                                    android:src="@drawable/ic_dashboard"
-                                    app:tint="@color/icon_tint"
-                                    android:contentDescription="Price Schedule" />
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_receipt"
+                            app:tint="@color/price_schedule_icon_tint"
+                            android:contentDescription="Price Schedule" />
 
                                 <View
                                     android:layout_width="0dp"

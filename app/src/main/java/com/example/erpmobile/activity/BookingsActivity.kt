@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.CalendarView
-import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -35,7 +34,7 @@ class BookingsActivity : AppCompatActivity() {
     private lateinit var tvMonthYear: TextView
     private lateinit var btnPrevMonth: Button
     private lateinit var btnNextMonth: Button
-    private lateinit var loadingOverlay: FrameLayout
+    private lateinit var progressBookings: ProgressBar
     private lateinit var bookingsAdapter: BookingsAdapter
 
     private var bookingsList: List<Booking> = emptyList()
@@ -114,7 +113,7 @@ class BookingsActivity : AppCompatActivity() {
         tvMonthYear = findViewById(R.id.tvMonthYear)
         btnPrevMonth = findViewById(R.id.btnPrevMonth)
         btnNextMonth = findViewById(R.id.btnNextMonth)
-        loadingOverlay = findViewById(R.id.loadingOverlay)
+        progressBookings = findViewById(R.id.progressBookings)
 
         tvBookingsCount.text = "Loading bookings..."
 
@@ -156,14 +155,14 @@ class BookingsActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 withContext(Dispatchers.Main) {
-                    loadingOverlay.visibility = android.view.View.VISIBLE
+                    progressBookings.visibility = android.view.View.VISIBLE
                 }
                 val month = calendar.get(Calendar.MONTH) + 1
                 val response: RetrofitResponse<BookingsResponse> =
                     RetrofitClient.apiService.getAllBookings(month)
                 Log.d("BookingsActivity", "API Response: $response")
                 withContext(Dispatchers.Main) {
-                    loadingOverlay.visibility = android.view.View.GONE
+                    progressBookings.visibility = android.view.View.GONE
                     if (response.isSuccessful) {
                         response.body()?.let { bookingsResponse ->
                             bookingsList = bookingsResponse.data ?: emptyList()
@@ -182,7 +181,7 @@ class BookingsActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    loadingOverlay.visibility = android.view.View.GONE
+                    progressBookings.visibility = android.view.View.GONE
                     tvBookingsCount.text = "Failed to load bookings: ${e.message}"
                     Log.e("BookingsActivity", "Exception loading bookings", e)
                 }
