@@ -38,6 +38,8 @@
     <color name="hr_icon_tint">#00ADDC</color>
     <color name="procurement_icon_tint">#561D84</color>
     <color name="user_icon_tint">#BA1048</color>
+    <color name="checkin_green">#4CAF50</color>
+    <color name="checkout_red">#E53935</color>
 
     <!-- Utility Colors -->
     <color name="white_semi_transparent">#80FFFFFF</color>

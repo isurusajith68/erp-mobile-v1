@@ -6,7 +6,8 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
-import android.widget.ProgressBar
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -33,13 +34,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var buttonLogout: Button
     private lateinit var propertySpinner: Spinner
     private lateinit var recyclerDashboard: RecyclerView
-    private lateinit var progressBar: ProgressBar
+    private lateinit var loadingOverlay: FrameLayout
     private lateinit var adapter: DashboardAdapter
     private lateinit var tokenManager: FCMTokenManager
     private var properties: List<Property> = emptyList()
     private lateinit var cardDailyBooking: android.view.View
     private lateinit var cardPriceSchedule: android.view.View
-
+    private lateinit var linearLayout: LinearLayout
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -66,13 +67,14 @@ class MainActivity : AppCompatActivity() {
         buttonLogout = findViewById(R.id.buttonLogout)
         propertySpinner = findViewById(R.id.spinnerDashboardType)
         recyclerDashboard = findViewById(R.id.recyclerDashboard)
-        progressBar = findViewById(R.id.progressBar)
+        loadingOverlay = findViewById(R.id.loadingOverlay)
         cardDailyBooking = findViewById(R.id.cardDailyBooking)
         cardPriceSchedule = findViewById(R.id.cardPriceSchedule)
+        linearLayout = findViewById(R.id.linearLayout)
 
         // Initially hide progress bar and show dashboard
-        progressBar.visibility = android.view.View.VISIBLE
-        recyclerDashboard.visibility = android.view.View.GONE
+        loadingOverlay.visibility = android.view.View.VISIBLE
+        linearLayout.visibility = android.view.View.GONE
         setupRecyclerView()
         setupQuickCards()
     }
@@ -239,8 +241,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 // Show loading state
                 runOnUiThread {
-                    progressBar.visibility = android.view.View.VISIBLE
-                    recyclerDashboard.visibility = android.view.View.GONE
+                    loadingOverlay.visibility = android.view.View.VISIBLE
+                    linearLayout.visibility = android.view.View.GONE
                 }
 
                 val response = RetrofitClient.apiService.changeProperty(id)
@@ -252,15 +254,15 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         // Hide loading, show dashboard
-                        progressBar.visibility = android.view.View.GONE
-                        recyclerDashboard.visibility = android.view.View.VISIBLE
+                        loadingOverlay.visibility = android.view.View.GONE
+                        linearLayout.visibility = android.view.View.VISIBLE
                         Toast.makeText(this@MainActivity, "Property changed successfully!", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     runOnUiThread {
                         // Hide loading, keep dashboard hidden, show error
-                        progressBar.visibility = android.view.View.GONE
-                        recyclerDashboard.visibility = android.view.View.GONE
+                        loadingOverlay.visibility = android.view.View.GONE
+                        linearLayout.visibility = android.view.View.GONE
                         val errorMsg = response.errorBody()?.string() ?: "Unknown error"
                         Toast.makeText(this@MainActivity, "Failed to change property: $errorMsg", Toast.LENGTH_LONG).show()
                     }
@@ -268,8 +270,8 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     // Hide loading, keep dashboard hidden, show error
-                    progressBar.visibility = android.view.View.GONE
-                    recyclerDashboard.visibility = android.view.View.GONE
+                    loadingOverlay.visibility = android.view.View.GONE
+                    linearLayout.visibility = android.view.View.GONE
 
                     val errorMessage = when {
                         e is java.net.SocketException || e.message?.contains("Connection reset") == true ->

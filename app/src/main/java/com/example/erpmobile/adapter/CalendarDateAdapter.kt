@@ -15,11 +15,12 @@ class CalendarDateAdapter(private val dates: List<CalendarWeek.CalendarDate>) :
 
     var onDateClickListener: ((CalendarWeek.CalendarDate) -> Unit)? = null
     var selectedDate: Calendar? = null
-    var hasBookingsOnDate: ((Date) -> Boolean)? = null
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
 
     inner class DateViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvDate: TextView = view.findViewById(R.id.tvDate)
+        val tvCheckinBadge: TextView = view.findViewById(R.id.tvCheckinBadge)
+        val tvCheckoutBadge: TextView = view.findViewById(R.id.tvCheckoutBadge)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DateViewHolder {
@@ -60,6 +61,20 @@ class CalendarDateAdapter(private val dates: List<CalendarWeek.CalendarDate>) :
                 holder.tvDate.setBackgroundResource(R.drawable.calendar_date_normal)
                 holder.tvDate.setTextColor(holder.itemView.resources.getColor(android.R.color.black, holder.itemView.context.theme))
             }
+        }
+
+        if (calendarDate.isCurrentMonth && calendarDate.checkinCount > 0) {
+            holder.tvCheckinBadge.text = if (calendarDate.checkinCount > 99) "99+" else calendarDate.checkinCount.toString()
+            holder.tvCheckinBadge.visibility = View.VISIBLE
+        } else {
+            holder.tvCheckinBadge.visibility = View.GONE
+        }
+
+        if (calendarDate.isCurrentMonth && calendarDate.checkoutCount > 0) {
+            holder.tvCheckoutBadge.text = if (calendarDate.checkoutCount > 99) "99+" else calendarDate.checkoutCount.toString()
+            holder.tvCheckoutBadge.visibility = View.VISIBLE
+        } else {
+            holder.tvCheckoutBadge.visibility = View.GONE
         }
 
         holder.tvDate.setOnClickListener {

@@ -15,6 +15,8 @@ data class CalendarWeek(
         val day: Int,
         val isCurrentMonth: Boolean,
         val hasBookings: Boolean,
-        val date: Date
+        val date: Date,
+        val checkinCount: Int,
+        val checkoutCount: Int
     )
 }

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.CalendarView
+import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -34,10 +35,12 @@ class BookingsActivity : AppCompatActivity() {
     private lateinit var tvMonthYear: TextView
     private lateinit var btnPrevMonth: Button
     private lateinit var btnNextMonth: Button
-    private lateinit var progressBookings: ProgressBar
+    private lateinit var loadingOverlay: FrameLayout
     private lateinit var bookingsAdapter: BookingsAdapter
 
     private var bookingsList: List<Booking> = emptyList()
+    private var checkinCountByDate: Map<String, Int> = emptyMap()
+    private var checkoutCountByDate: Map<String, Int> = emptyMap()
 
     private val calendar = Calendar.getInstance()
     private var selectedDate: Calendar? = null
@@ -48,7 +51,6 @@ class BookingsActivity : AppCompatActivity() {
         val calendarWeeks = generateCalendarWeeks()
         val adapter = CalendarAdapter(calendarWeeks).apply {
             this.selectedDate = this@BookingsActivity.selectedDate
-            this.hasBookingsOnDate = { date -> hasBookingsOnDate(date) }
             this.onDateClickListener = { calendarDate ->
                 onDateSelected(calendarDate.date)
             }
@@ -69,13 +71,18 @@ class BookingsActivity : AppCompatActivity() {
             for (day in 0..6) {
                 val date = cal.clone() as Calendar
                 val isCurrentMonth = date.get(Calendar.MONTH) == calendar.get(Calendar.MONTH)
-                val hasBookings = hasBookingsOnDate(date.time)
+                val dateKey = DateUtils.dateFormat.format(date.time)
+                val checkinCount = checkinCountByDate[dateKey] ?: 0
+                val checkoutCount = checkoutCountByDate[dateKey] ?: 0
+                val hasBookings = checkinCount > 0 || checkoutCount > 0
 
                 weekDates.add(CalendarWeek.CalendarDate(
                     date.get(Calendar.DAY_OF_MONTH),
                     isCurrentMonth,
                     hasBookings,
-                    date.time
+                    date.time,
+                    checkinCount,
+                    checkoutCount
                 ))
 
                 cal.add(Calendar.DAY_OF_MONTH, 1)
@@ -84,11 +91,6 @@ class BookingsActivity : AppCompatActivity() {
         }
 
         return weeks
-    }
-
-    private fun hasBookingsOnDate(date: Date): Boolean {
-        val dateStr = DateUtils.dateFormat.format(date)
-        return getBookingDates().contains(dateStr)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,12 +114,14 @@ class BookingsActivity : AppCompatActivity() {
         tvMonthYear = findViewById(R.id.tvMonthYear)
         btnPrevMonth = findViewById(R.id.btnPrevMonth)
         btnNextMonth = findViewById(R.id.btnNextMonth)
-        progressBookings = findViewById(R.id.progressBookings)
+        loadingOverlay = findViewById(R.id.loadingOverlay)
 
         tvBookingsCount.text = "Loading bookings..."
 
         rvCalendarGrid.layoutManager = LinearLayoutManager(this)
         rvBookingsList.layoutManager = LinearLayoutManager(this)
+        rvCalendarGrid.isNestedScrollingEnabled = false
+        rvBookingsList.isNestedScrollingEnabled = false
         bookingsAdapter = BookingsAdapter(emptyList())
         rvBookingsList.adapter = bookingsAdapter
 
@@ -152,20 +156,20 @@ class BookingsActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 withContext(Dispatchers.Main) {
-                    progressBookings.visibility = android.view.View.VISIBLE
+                    loadingOverlay.visibility = android.view.View.VISIBLE
                 }
                 val month = calendar.get(Calendar.MONTH) + 1
                 val response: RetrofitResponse<BookingsResponse> =
                     RetrofitClient.apiService.getAllBookings(month)
                 Log.d("BookingsActivity", "API Response: $response")
                 withContext(Dispatchers.Main) {
-                    progressBookings.visibility = android.view.View.GONE
+                    loadingOverlay.visibility = android.view.View.GONE
                     if (response.isSuccessful) {
                         response.body()?.let { bookingsResponse ->
                             bookingsList = bookingsResponse.data ?: emptyList()
+                            buildBookingCounts()
                             highlightBookingDates()
-                            selectTodayDate() 
-                          
+                            selectTodayDate()
                         } ?: run {
                             tvBookingsCount.text = "No bookings data received"
                             Log.e("BookingsActivity", "Response body is null")
@@ -178,7 +182,7 @@ class BookingsActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    progressBookings.visibility = android.view.View.GONE
+                    loadingOverlay.visibility = android.view.View.GONE
                     tvBookingsCount.text = "Failed to load bookings: ${e.message}"
                     Log.e("BookingsActivity", "Exception loading bookings", e)
                 }
@@ -190,19 +194,27 @@ class BookingsActivity : AppCompatActivity() {
         updateCalendarDisplay()
     }
 
-    private fun getBookingDates(): Set<String> {
-        return bookingsList.mapNotNull { booking ->
-            try {
-                booking.checkindate?.let { apiDateString ->
-                    DateUtils.parseApiDate(apiDateString)?.let { parsedDate ->
-                        DateUtils.dateFormat.format(parsedDate)
-                    }
+    private fun buildBookingCounts() {
+        val checkinCounts = mutableMapOf<String, Int>()
+        val checkoutCounts = mutableMapOf<String, Int>()
+
+        bookingsList.forEach { booking ->
+            booking.checkindate?.let { apiDateString ->
+                DateUtils.parseApiDate(apiDateString)?.let { parsedDate ->
+                    val key = DateUtils.dateFormat.format(parsedDate)
+                    checkinCounts[key] = (checkinCounts[key] ?: 0) + 1
                 }
-            } catch (e: Exception) {
-                Log.e("BookingsActivity", "Error parsing date for booking ${booking.booking_id}: ${booking.checkindate}", e)
-                null
             }
-        }.toSet()
+            booking.checkoutdate?.let { apiDateString ->
+                DateUtils.parseApiDate(apiDateString)?.let { parsedDate ->
+                    val key = DateUtils.dateFormat.format(parsedDate)
+                    checkoutCounts[key] = (checkoutCounts[key] ?: 0) + 1
+                }
+            }
+        }
+
+        checkinCountByDate = checkinCounts
+        checkoutCountByDate = checkoutCounts
     }
 
     private fun onDateSelected(date: Date) {
@@ -216,11 +228,19 @@ class BookingsActivity : AppCompatActivity() {
 
         val bookingsForDate = bookingsList.filter { booking ->
             try {
-                booking.checkindate?.let { bookingDate ->
+                val isCheckinMatch = booking.checkindate?.let { bookingDate ->
                     DateUtils.parseApiDate(bookingDate)?.let { parsedBookingDate ->
                         DateUtils.dateFormat.format(parsedBookingDate) == selectedDateStr
                     }
                 } ?: false
+
+                val isCheckoutMatch = booking.checkoutdate?.let { bookingDate ->
+                    DateUtils.parseApiDate(bookingDate)?.let { parsedBookingDate ->
+                        DateUtils.dateFormat.format(parsedBookingDate) == selectedDateStr
+                    }
+                } ?: false
+
+                isCheckinMatch || isCheckoutMatch
             } catch (e: Exception) {
                 Log.e("BookingsActivity", "Error filtering booking ${booking.booking_id}: ${booking.checkindate}", e)
                 false

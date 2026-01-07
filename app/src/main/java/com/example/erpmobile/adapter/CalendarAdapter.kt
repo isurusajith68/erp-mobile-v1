@@ -14,7 +14,6 @@ class CalendarAdapter(private val weeks: List<CalendarWeek>) :
 
     var onDateClickListener: ((CalendarWeek.CalendarDate) -> Unit)? = null
     var selectedDate: java.util.Calendar? = null
-    var hasBookingsOnDate: ((java.util.Date) -> Boolean)? = null
 
     inner class WeekViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val rvDates: RecyclerView = view.findViewById(R.id.rvCalendarDates)
@@ -35,7 +34,6 @@ class CalendarAdapter(private val weeks: List<CalendarWeek>) :
 
         val dateAdapter = CalendarDateAdapter(week.dates).apply {
             this.selectedDate = this@CalendarAdapter.selectedDate
-            this.hasBookingsOnDate = this@CalendarAdapter.hasBookingsOnDate
             this.onDateClickListener = this@CalendarAdapter.onDateClickListener
         }
         holder.rvDates.layoutManager = GridLayoutManager(holder.itemView.context, 7)
