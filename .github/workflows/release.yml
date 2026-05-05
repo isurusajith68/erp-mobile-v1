@@ -36,13 +36,14 @@ jobs:
       # 4. Decode keystore from GitHub Secret
       - name: Decode keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > $GITHUB_WORKSPACE/keystore.jks
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > $GITHUB_WORKSPACE/keystore.jks
+          ls -lh $GITHUB_WORKSPACE/keystore.jks
           echo "Keystore decoded successfully"
 
       # 5. Decode google-services.json from GitHub Secret
       - name: Decode google-services.json
         run: |
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > app/google-services.json
+          printf '%s' "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > app/google-services.json
           echo "google-services.json decoded successfully"
 
       # 6. Build release APK (signed)
