@@ -1,0 +1,94 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+jobs:
+  build-and-release:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up JDK 17
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      # 3. Grant execute permission to gradlew
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # 4. Decode keystore from GitHub Secret
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > $GITHUB_WORKSPACE/keystore.jks
+          echo "Keystore decoded successfully"
+
+      # 5. Decode google-services.json from GitHub Secret
+      - name: Decode google-services.json
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > app/google-services.json
+          echo "google-services.json decoded successfully"
+
+      # 6. Build release APK (signed)
+      - name: Build Release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore.jks
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      # 7. Determine release tag name
+      - name: Get tag name
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "name=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      # 8. Rename APK with version tag
+      - name: Rename APK
+        run: |
+          VERSION=${{ steps.tag.outputs.name }}
+          mv app/build/outputs/apk/release/app-release.apk \
+             app/build/outputs/apk/release/ErpMobile-${VERSION}.apk
+          echo "APK renamed to ErpMobile-${VERSION}.apk"
+
+      # 9. Create GitHub Release and upload APK
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "ErpMobile ${{ steps.tag.outputs.name }}"
+          body: |
+            ## ErpMobile ${{ steps.tag.outputs.name }}
+
+            ### What's included
+            - Signed release APK ready to install
+
+            ### Install
+            Download `ErpMobile-${{ steps.tag.outputs.name }}.apk` and install on your Android device.
+            > Enable *Install from unknown sources* if installing outside the Play Store.
+          files: app/build/outputs/apk/release/ErpMobile-${{ steps.tag.outputs.name }}.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

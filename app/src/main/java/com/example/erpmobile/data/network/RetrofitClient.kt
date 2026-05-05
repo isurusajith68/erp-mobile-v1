@@ -7,6 +7,7 @@ import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -39,7 +40,7 @@ class SessionCookieJar : CookieJar {
     }
 
     fun getAuthToken(): String? {
-        val host = "vcg5nprb-4008.asse.devtunnels.ms"
+        val host = "api.ceyinfo.com"
         return cookieStore[host]?.find { it.name == "authToken" }?.value
     }
 
@@ -48,11 +49,11 @@ class SessionCookieJar : CookieJar {
             val authCookie = Cookie.Builder()
                 .name("authToken")
                 .value(token)
-                .domain("vcg5nprb-4008.asse.devtunnels.ms")
+                .domain("api.ceyinfo.com")
                 .path("/")
                 .build()
             
-            val host = "vcg5nprb-4008.asse.devtunnels.ms"
+            val host = "api.ceyinfo.com"
             if (!cookieStore.containsKey(host)) {
                 cookieStore[host] = mutableListOf()
             }
@@ -65,10 +66,14 @@ class SessionCookieJar : CookieJar {
 }
 
 object RetrofitClient {
-  
-    private const val BASE_URL = "https://vcg5nprb-4008.asse.devtunnels.ms/api/v1/"
+
+    const val BASE_URL = "https://api.ceyinfo.com/api/v1/"
     
     private val cookieJar = SessionCookieJar()
+
+    private val loggingInterceptor = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BODY
+    }
 
     private val client = OkHttpClient.Builder()
         .cookieJar(cookieJar)
@@ -76,15 +81,27 @@ object RetrofitClient {
         .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .addInterceptor(loggingInterceptor)
         .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
+            val original = chain.request()
+            Log.d("RetrofitClient", ">>> REQUEST <<<")
+            Log.d("RetrofitClient", "URL    : ${original.url}")
+            Log.d("RetrofitClient", "Method : ${original.method}")
+            Log.d("RetrofitClient", "Headers: ${original.headers}")
+
+            val request = original.newBuilder()
                 .addHeader("Connection", "close")
                 .build()
-            
+
             try {
                 val response = chain.proceed(request)
+                Log.d("RetrofitClient", ">>> RESPONSE <<<")
+                Log.d("RetrofitClient", "Code   : ${response.code}")
+                Log.d("RetrofitClient", "Message: ${response.message}")
+                Log.d("RetrofitClient", "URL    : ${response.request.url}")
                 response
             } catch (e: Exception) {
+                Log.e("RetrofitClient", "Network error: ${e::class.simpleName} - ${e.message}", e)
                 throw e
             }
         }
