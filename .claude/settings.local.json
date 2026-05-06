@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//d/ceyinfo/Hotel-ERP-Repo/v2/backend-module-v2/routes/account-routers/**)",
+      "Read(//d/ceyinfo/Hotel-ERP-Repo/v2/backend-module-v2/routes/**)"
+    ]
+  }
+}

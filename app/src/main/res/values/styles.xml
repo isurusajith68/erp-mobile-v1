@@ -85,4 +85,11 @@
         <item name="android:padding">12dp</item>
         <item name="android:elevation">2dp</item>
     </style>
+
+    <style name="ConfigDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/border_light</item>
+        <item name="android:layout_marginStart">50dp</item>
+    </style>
 </resources>

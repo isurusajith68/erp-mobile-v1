@@ -10,6 +10,7 @@ import com.example.erpmobile.data.model.BookingsResponse
 import com.example.erpmobile.data.model.PriceScheduleResponse
 import com.example.erpmobile.data.model.PropertyInfoResponse
 import com.example.erpmobile.data.model.TagsResponse
+import com.example.erpmobile.data.model.UserDetailsResponse
 import com.example.erpmobile.data.model.VerifyTokenResponse
 import com.example.erpmobile.data.model.SubscribeRequest
 import com.example.erpmobile.data.model.UnsubscribeRequest
@@ -38,6 +39,9 @@ interface ApiService {
 
     @GET("auth/verify-token")
     suspend fun verifyToken(): RetrofitResponse<VerifyTokenResponse>
+
+    @GET("auth/user-info")
+    suspend fun getUserInfo(): RetrofitResponse<UserDetailsResponse>
 
     @GET("auth/properties")
     suspend fun getProperties(): RetrofitResponse<PropertiesResponse>

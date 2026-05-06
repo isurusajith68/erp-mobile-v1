@@ -38,28 +38,28 @@
         </activity>
         <activity
             android:name=".activity.MainActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.FinanceActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.InventoryActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.POSActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.BookingsActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.DailyBookingActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.PriceScheduleActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.ConfigurationActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.ErpMobile.Material3" />
         <activity
             android:name=".activity.LoginActivity"
             android:exported="false"
